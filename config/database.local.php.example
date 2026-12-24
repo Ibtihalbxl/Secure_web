@@ -1,0 +1,8 @@
+<?php
+return [
+    'host' => '127.0.0.1',
+    'port' => 3306,
+    'dbname' => 'autoboutique_db',
+    'username' => 'autoboutique_app',
+    'password' => '123',
+];

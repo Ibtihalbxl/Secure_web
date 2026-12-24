@@ -1,0 +1,24 @@
+<?php
+require_once __DIR__.'/../includes/bootstrap.php'; require_admin();
+$pageTitle='Suivi des livraisons | AutoBoutique'; $basePath='../';
+$filter=$_GET['status']??'all'; $allowed=['all','pending','preparing','in_transit','delivered','cancelled']; if(!in_array($filter,$allowed,true))$filter='all';
+$sql='SELECT o.id,o.total,o.created_at,o.delivery_status,o.tracking_code,o.shipped_at,o.delivered_at,u.name,u.email FROM orders o JOIN users u ON u.id=o.user_id';
+$params=[]; if($filter!=='all'){$sql.=' WHERE o.delivery_status=?';$params[]=$filter;} $sql.=' ORDER BY o.created_at DESC';
+$stmt=$pdo->prepare($sql);$stmt->execute($params);$orders=$stmt->fetchAll();
+$counts=$pdo->query("SELECT delivery_status,COUNT(*) total FROM orders GROUP BY delivery_status")->fetchAll(PDO::FETCH_KEY_PAIR);
+$labels=['pending'=>'À traiter','preparing'=>'En préparation','in_transit'=>'En cours de livraison','delivered'=>'Livrées','cancelled'=>'Annulées'];
+require __DIR__.'/../includes/header.php';
+?>
+<link rel="stylesheet" href="assets/css/admin.css">
+<div class="admin-shell"><aside class="admin-sidebar"><a class="admin-brand" href="index.php"><span class="brand-mark">A</span><span>Auto<span class="gold">Boutique</span><small>CONTROL CENTER</small></span></a><div class="side-label">ESPACE ADMIN</div><a class="side-link" href="index.php">▦ <span>Vue d'ensemble</span></a><a class="side-link" href="inventory.php">▤ <span>Inventaire</span></a><a class="side-link active" href="deliveries.php">⇢ <span>Commandes</span></a><a class="side-link" href="products.php">◈ <span>Articles</span></a><a class="side-link" href="../index.php">↗ <span>Voir la boutique</span></a></aside>
+<section class="admin-main"><header class="admin-topbar"><div><span class="eyebrow">LOGISTIQUE & EXPÉDITION</span><h1>Suivi des livraisons</h1></div><div class="admin-profile"><span class="avatar">AD</span><span><strong><?= e(current_user()['name']) ?></strong><small>Administrateur</small></span></div></header>
+<div class="welcome-banner compact-banner"><div><span class="banner-tag">ORDER FULFILLMENT</span><h2>Chaque commande à destination.</h2><p>Actualisez le statut de livraison et ajoutez un numéro de suivi.</p></div><span class="banner-number"><?= count($orders) ?> <small>commandes</small></span></div>
+<?php if($flash=get_flash()): ?><div class="admin-notice"><?= e($flash) ?></div><?php endif; ?>
+<div class="delivery-cards"><?php foreach($labels as $key=>$label): ?><a class="panel delivery-count-card <?= $filter===$key?'selected':'' ?>" href="?status=<?= e($key) ?>"><small><?= e($label) ?></small><strong><?= (int)($counts[$key]??0) ?></strong></a><?php endforeach; ?></div>
+<article class="panel"><div class="panel-title"><div><h3>Registre des commandes</h3><p>Consultez et modifiez l'avancement de chaque expédition.</p></div><a href="?status=all">Afficher tout →</a></div><div class="table-wrap"><table class="modern-table"><thead><tr><th>Commande / Client</th><th>Date</th><th>Montant</th><th>Statut actuel</th><th>Suivi</th><th>Mettre à jour</th></tr></thead><tbody>
+<?php if(!$orders): ?><tr><td colspan="6" class="empty-state">Aucune commande dans cette catégorie.</td></tr><?php endif; ?>
+<?php foreach($orders as $o): ?><tr><td><a href="order.php?id=<?= (int)$o['id'] ?>"><strong>#<?= (int)$o['id'] ?> · <?= e($o['name']) ?></strong></a><small class="subline"><?= e($o['email']) ?></small></td><td><?= date('d/m/Y',strtotime($o['created_at'])) ?></td><td><?= number_format((float)$o['total'],2,',',' ') ?> MAD</td><td><span class="status status-<?= e($o['delivery_status']) ?>"><?= e($labels[$o['delivery_status']]??$o['delivery_status']) ?></span></td><td><?= e($o['tracking_code']?:'—') ?></td><td><button class="small-action delivery-open" data-id="<?= (int)$o['id'] ?>" data-status="<?= e($o['delivery_status']) ?>" data-tracking="<?= e($o['tracking_code']??'') ?>">Modifier</button></td></tr><?php endforeach; ?>
+</tbody></table></div></article></section></div>
+<div class="modal-backdrop" id="deliveryModal" hidden><form class="modal-card" method="post" action="delivery-update.php"><button type="button" class="modal-close" id="closeDelivery">×</button><span class="eyebrow">MISE À JOUR LOGISTIQUE</span><h2>Commande <span id="deliveryOrderLabel"></span></h2><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="order_id" id="deliveryOrderId"><label>Statut de livraison<select name="delivery_status" id="deliveryStatus" required><?php foreach($labels as $key=>$label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?></select></label><label>Numéro de suivi<input type="text" name="tracking_code" id="trackingCode" maxlength="80" placeholder="Ex. AB-2026-0001"></label><button class="primary-action" type="submit">Enregistrer les changements</button></form></div>
+<script src="assets/js/deliveries.js" defer></script>
+<?php require __DIR__.'/../includes/footer.php'; ?>
