@@ -308,3 +308,8 @@ body.cart-drawer-open{overflow:hidden}
 .logout-form{display:inline-flex;margin:0}
 .nav-links .logout-button{padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
 
+/* Apparition douce des contenus au défilement, pilotée par store.js. */
+html.has-scroll-reveal [data-scroll-reveal]{opacity:0;transform:translate3d(0,20px,0);transition:opacity .58s ease,transform .58s cubic-bezier(.2,.7,.2,1);transition-delay:var(--reveal-delay,0ms)}
+html.has-scroll-reveal [data-scroll-reveal].is-visible{opacity:1;transform:translate3d(0,0,0)}
+@media(prefers-reduced-motion:reduce){html.has-scroll-reveal [data-scroll-reveal],html.has-scroll-reveal [data-scroll-reveal].is-visible{opacity:1;transform:none;transition:none}}
+
